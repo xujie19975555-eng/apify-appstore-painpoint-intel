@@ -126,3 +126,54 @@ test("fetchAppReviews filters by maxRating, churnOnly, deduplicates, and compute
   assert.equal(summary.featureRequestsCount, 1);
   assert.equal(summary.topCompetitorsMentioned.Linear, 1);
 });
+
+test("fetchAppReviews falls back to MZStore userReviewsRow when RSS returns empty feed", async () => {
+  const captured = [];
+  const mockFetch = async (url, init) => {
+    const s = String(url);
+    captured.push({ url: s, headers: init?.headers || {} });
+    if (s.includes("/rss/customerreviews/")) {
+      return new Response(JSON.stringify({ feed: { title: { label: "empty" } } }), { status: 200 });
+    }
+    if (s.includes("userReviewsRow") && s.includes("startIndex=0")) {
+      return new Response(
+        JSON.stringify({
+          userReviewList: [
+            {
+              userReviewId: "mz-1",
+              rating: 1,
+              title: "Expensive paywall",
+              body: "Cancelled subscription after price hike and moved to Obsidian.",
+              name: "taylor",
+              date: "2026-11-29T20:10:37Z",
+              voteCount: 3,
+            },
+            {
+              userReviewId: "mz-2",
+              rating: 5,
+              title: "Great app",
+              body: "Love it",
+              name: "casey",
+              date: "2026-11-28T10:00:00Z",
+              voteCount: 0,
+            },
+          ],
+        }),
+        { status: 200 }
+      );
+    }
+    return new Response(JSON.stringify({ userReviewList: [] }), { status: 200 });
+  };
+
+  const app = { trackId: "1232780281", trackName: "Notion", artistName: "Notion Labs", primaryGenreName: "Productivity" };
+  const reviews = await fetchAppReviews({ app, country: "us", maxPages: 2, maxRating: 3, churnOnly: false, fetchImpl: mockFetch });
+
+  assert.equal(reviews.length, 1);
+  assert.equal(reviews[0].reviewId, "mz-1");
+  assert.equal(reviews[0].churnSignal, true);
+  assert.ok(reviews[0].painCategories.includes("pricing_paywall"));
+  assert.ok(reviews[0].competitorsMentioned.includes("Obsidian"));
+  const mzCall = captured.find((c) => c.url.includes("userReviewsRow"));
+  assert.ok(mzCall, "Expected MZStore userReviewsRow fallback request");
+  assert.equal(mzCall.headers["X-Apple-Store-Front"], "143441-1,29");
+});

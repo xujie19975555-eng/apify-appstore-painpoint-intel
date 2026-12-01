@@ -1,5 +1,29 @@
 const ITUNES_BASE = "https://itunes.apple.com";
 
+const STOREFRONTS = {
+  us: "143441",
+  gb: "143444",
+  uk: "143444",
+  ca: "143455",
+  au: "143460",
+  de: "143443",
+  fr: "143442",
+  it: "143450",
+  es: "143454",
+  nl: "143452",
+  se: "143456",
+  ch: "143459",
+  jp: "143462",
+  hk: "143463",
+  sg: "143464",
+  cn: "143465",
+  kr: "143466",
+  in: "143467",
+  mx: "143468",
+  tw: "143470",
+  br: "143472",
+};
+
 const PAIN_RULES = [
   {
     category: "pricing_paywall",
@@ -80,11 +104,12 @@ export function extractAppIdFromInput(raw) {
   return null;
 }
 
-async function fetchJson(url, fetchImpl = globalThis.fetch) {
+async function fetchJson(url, fetchImpl = globalThis.fetch, extraHeaders = {}) {
   const res = await fetchImpl(url, {
     headers: {
       "User-Agent": "Apify-AppStore-PainPoint-Intel/1.0",
       Accept: "application/json",
+      ...extraHeaders,
     },
     signal: AbortSignal.timeout(10_000),
   });
@@ -246,8 +271,50 @@ export function classifyPainPoint({ title = "", content = "", rating = 3, appNam
   };
 }
 
+function pushNormalizedReview(
+  reviews,
+  seenIds,
+  { app, cc, ratingCeiling, churnOnly, raw }
+) {
+  const reviewId = String(raw?.reviewId || "");
+  if (!reviewId || seenIds.has(reviewId)) return;
+  seenIds.add(reviewId);
+
+  const rating = Number(raw?.rating || 0);
+  if (!Number.isFinite(rating) || rating < 1 || rating > ratingCeiling) return;
+
+  const title = String(raw?.title || "");
+  const content = String(raw?.content || "");
+  const classification = classifyPainPoint({
+    title,
+    content,
+    rating,
+    appName: app.trackName,
+  });
+
+  if (churnOnly && !classification.churnSignal) return;
+
+  reviews.push({
+    reviewId,
+    appId: String(app.trackId),
+    appName: String(app.trackName || ""),
+    developer: String(app.artistName || ""),
+    primaryGenre: String(app.primaryGenreName || ""),
+    country: cc,
+    rating,
+    title,
+    content,
+    author: String(raw?.author || ""),
+    version: String(raw?.version || ""),
+    voteCount: Number(raw?.voteCount || 0),
+    updatedAt: String(raw?.updatedAt || ""),
+    appStoreUrl: String(app.trackViewUrl || ""),
+    ...classification,
+  });
+}
+
 /**
- * Fetches paginated iTunes Customer Reviews RSS JSON feeds and enriches matching reviews.
+ * Fetches paginated iTunes Customer Reviews (RSS JSON first, falling back to MZStore userReviewsRow when RSS returns empty).
  */
 export async function fetchAppReviews({
   app,
@@ -262,6 +329,7 @@ export async function fetchAppReviews({
   const ratingCeiling = Math.max(1, Math.min(5, Number(maxRating) || 3));
   const seenIds = new Set();
   const reviews = [];
+  let needMzFallback = false;
 
   for (let page = 1; page <= pages; page++) {
     const url = `${ITUNES_BASE}/${encodeURIComponent(cc)}/rss/customerreviews/page=${page}/id=${encodeURIComponent(app.trackId)}/sortby=mostrecent/json`;
@@ -269,50 +337,77 @@ export async function fetchAppReviews({
     try {
       payload = await fetchJson(url, fetchImpl);
     } catch {
+      if (page === 1) needMzFallback = true;
       break;
     }
 
     const rawEntry = payload?.feed?.entry;
     const entries = Array.isArray(rawEntry) ? rawEntry : rawEntry ? [rawEntry] : [];
     const reviewEntries = entries.filter((e) => e && e["im:rating"]);
-    if (reviewEntries.length === 0) break;
+    if (reviewEntries.length === 0) {
+      if (page === 1) needMzFallback = true;
+      break;
+    }
 
     for (const entry of reviewEntries) {
-      const reviewId = String(entry?.id?.label || "");
-      if (!reviewId || seenIds.has(reviewId)) continue;
-      seenIds.add(reviewId);
-
-      const rating = Number(entry?.["im:rating"]?.label || 0);
-      if (!Number.isFinite(rating) || rating < 1 || rating > ratingCeiling) continue;
-
-      const title = String(entry?.title?.label || "");
-      const content = String(entry?.content?.label || "");
-      const classification = classifyPainPoint({
-        title,
-        content,
-        rating,
-        appName: app.trackName,
+      pushNormalizedReview(reviews, seenIds, {
+        app,
+        cc,
+        ratingCeiling,
+        churnOnly,
+        raw: {
+          reviewId: entry?.id?.label,
+          rating: entry?.["im:rating"]?.label,
+          title: entry?.title?.label,
+          content: entry?.content?.label,
+          author: entry?.author?.name?.label,
+          version: entry?.["im:version"]?.label,
+          voteCount: entry?.["im:voteCount"]?.label,
+          updatedAt: entry?.updated?.label,
+        },
       });
+    }
+  }
 
-      if (churnOnly && !classification.churnSignal) continue;
+  if (needMzFallback) {
+    const storefrontId = STOREFRONTS[cc] || "143441";
+    const mzHeaders = {
+      "X-Apple-Store-Front": `${storefrontId}-1,29`,
+      "User-Agent": "iTunes/12.12.2 (Macintosh; OS X 10.15.7) AppleWebKit/605.1.15",
+    };
 
-      reviews.push({
-        reviewId,
-        appId: String(app.trackId),
-        appName: String(app.trackName || ""),
-        developer: String(app.artistName || ""),
-        primaryGenre: String(app.primaryGenreName || ""),
-        country: cc,
-        rating,
-        title,
-        content,
-        author: String(entry?.author?.name?.label || ""),
-        version: String(entry?.["im:version"]?.label || ""),
-        voteCount: Number(entry?.["im:voteCount"]?.label || 0),
-        updatedAt: String(entry?.updated?.label || ""),
-        appStoreUrl: String(app.trackViewUrl || ""),
-        ...classification,
-      });
+    for (let page = 1; page <= pages; page++) {
+      const startIndex = (page - 1) * 50;
+      const endIndex = page * 50;
+      const mzUrl = `${ITUNES_BASE}/WebObjects/MZStore.woa/wa/userReviewsRow?id=${encodeURIComponent(app.trackId)}&displayable-kind=11&startIndex=${startIndex}&endIndex=${endIndex}&sort=4`;
+      let payload;
+      try {
+        payload = await fetchJson(mzUrl, fetchImpl, mzHeaders);
+      } catch {
+        break;
+      }
+
+      const list = Array.isArray(payload?.userReviewList) ? payload.userReviewList : [];
+      if (list.length === 0) break;
+
+      for (const item of list) {
+        pushNormalizedReview(reviews, seenIds, {
+          app,
+          cc,
+          ratingCeiling,
+          churnOnly,
+          raw: {
+            reviewId: item?.userReviewId,
+            rating: item?.rating,
+            title: item?.title,
+            content: item?.body,
+            author: item?.name,
+            version: "",
+            voteCount: item?.voteCount,
+            updatedAt: item?.date,
+          },
+        });
+      }
     }
   }
 
