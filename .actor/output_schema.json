@@ -1,0 +1,19 @@
+{
+  "actorOutputSchemaVersion": 1,
+  "title": "App Store 1-3★ Pain-Point & Churn Intelligence Output",
+  "description": "Structured 1-3 star iOS App Store reviews with pain categories, churn signals, competitor mentions, and aggregated per-app summary.",
+  "properties": {
+    "painReviews": {
+      "type": "string",
+      "title": "Pain-Point & Churn Reviews Dataset",
+      "description": "Dataset items containing enriched 1-3 star reviews, painCategories, churnSignal, competitorsMentioned, and severityScore.",
+      "template": "{{links.apiDefaultDatasetUrl}}/items"
+    },
+    "summary": {
+      "type": "string",
+      "title": "Aggregated Pain-Point Summary (JSON)",
+      "description": "Per-app summary record in Key-Value Store (churnRatePct, topPainCategories, topCompetitorsMentioned).",
+      "template": "{{links.apiDefaultKeyValueStoreUrl}}/records/SUMMARY"
+    }
+  }
+}
