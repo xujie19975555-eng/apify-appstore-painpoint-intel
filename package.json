@@ -1,0 +1,14 @@
+{
+  "name": "apify-appstore-painpoint-intel",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Zero-proxy Apple App Store 1-3 star review scraper & SaaS/PM pain-point, churn-signal, and competitor-mention intelligence Apify Actor.",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "node src/main.js",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "apify": "^3.2.6"
+  }
+}

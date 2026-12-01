@@ -1,0 +1,15 @@
+{
+  "actorSpecification": 1,
+  "name": "appstore-painpoint-intel",
+  "title": "App Store 1-3★ Pain-Point & Churn Intelligence",
+  "description": "Extracts 1-3 star iOS App Store reviews via Apple's public iTunes Search & RSS feeds with zero proxy cost, tagging pain categories, churn signals, competitor switches, feature requests, and severity scores.",
+  "version": "1.0",
+  "meta": {
+    "templateId": "js-start"
+  },
+  "input": "./input_schema.json",
+  "storages": {
+    "dataset": "./dataset_schema.json"
+  },
+  "dockerfile": "../Dockerfile"
+}

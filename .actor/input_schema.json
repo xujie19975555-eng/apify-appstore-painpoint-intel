@@ -1,0 +1,59 @@
+{
+  "title": "App Store 1-3★ Pain-Point & Churn Intelligence Input",
+  "type": "object",
+  "schemaVersion": 1,
+  "properties": {
+    "appIds": {
+      "title": "App IDs, URLs, or Names",
+      "type": "array",
+      "description": "Numeric Apple trackIds (e.g. 1232780281), App Store URLs, or app names to resolve via Apple Search.",
+      "editor": "stringList",
+      "prefill": ["1232780281"],
+      "default": ["1232780281"]
+    },
+    "searchTerms": {
+      "title": "App Store Search Queries",
+      "type": "array",
+      "description": "Optional keywords (e.g. 'invoice tracker', 'habit tracker') to discover matching iOS apps automatically.",
+      "editor": "stringList",
+      "default": []
+    },
+    "countries": {
+      "title": "Storefront Country Codes",
+      "type": "array",
+      "description": "Two-letter Apple App Store storefront codes (e.g. us, gb, ca, au, de).",
+      "editor": "stringList",
+      "default": ["us"]
+    },
+    "maxRating": {
+      "title": "Maximum Star Rating (1-5)",
+      "type": "integer",
+      "description": "Keep reviews with rating <= maxRating (set 3 for 1-3★ pain-point & churn extraction).",
+      "minimum": 1,
+      "maximum": 5,
+      "default": 3
+    },
+    "maxPagesPerApp": {
+      "title": "Max RSS Pages Per App & Country (50 reviews/page)",
+      "type": "integer",
+      "description": "Apple Customer Reviews RSS supports pages 1 through 10 (up to 500 recent reviews per storefront).",
+      "minimum": 1,
+      "maximum": 10,
+      "default": 3
+    },
+    "maxAppsPerSearch": {
+      "title": "Max Apps Per Search Term",
+      "type": "integer",
+      "description": "Maximum matching apps resolved per keyword in searchTerms.",
+      "minimum": 1,
+      "maximum": 10,
+      "default": 3
+    },
+    "churnOnly": {
+      "title": "Churn / Switch Signals Only",
+      "type": "boolean",
+      "description": "When true, push only reviews containing explicit cancellation, uninstall, refund, or competitor-switch signals.",
+      "default": false
+    }
+  }
+}

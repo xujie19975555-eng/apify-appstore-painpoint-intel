@@ -1,0 +1,43 @@
+{
+  "actorSpecification": 1,
+  "views": {
+    "overview": {
+      "title": "Pain-Point & Churn Reviews",
+      "transformation": {
+        "fields": [
+          "appName",
+          "appId",
+          "country",
+          "rating",
+          "painCategories",
+          "churnSignal",
+          "competitorsMentioned",
+          "featureRequest",
+          "severityScore",
+          "title",
+          "content",
+          "version",
+          "updatedAt"
+        ]
+      },
+      "display": {
+        "component": "table",
+        "properties": {
+          "appName": { "label": "App", "format": "text" },
+          "appId": { "label": "App ID", "format": "text" },
+          "country": { "label": "Country", "format": "text" },
+          "rating": { "label": "Stars", "format": "number" },
+          "painCategories": { "label": "Pain Categories", "format": "array" },
+          "churnSignal": { "label": "Churn Signal", "format": "boolean" },
+          "competitorsMentioned": { "label": "Competitors", "format": "array" },
+          "featureRequest": { "label": "Feature Request", "format": "boolean" },
+          "severityScore": { "label": "Severity", "format": "number" },
+          "title": { "label": "Title", "format": "text" },
+          "content": { "label": "Review", "format": "text" },
+          "version": { "label": "Version", "format": "text" },
+          "updatedAt": { "label": "Updated", "format": "date" }
+        }
+      }
+    }
+  }
+}
