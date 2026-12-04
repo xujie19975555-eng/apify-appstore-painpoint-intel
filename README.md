@@ -1,5 +1,7 @@
 # App Store Reviews & Pain-Point Scraper
 
+> **Run in the cloud (no setup):** [Try free on Apify Store](https://apify.com/reccen/apify-appstore-painpoint-intel) — Apify's free `$5/month` tier covers ~1,600+ pain-point reviews/month with zero proxy cost.
+
 Extract structured **1-3 star Apple App Store reviews, churn signals, competitor mentions, and feature requests** directly from Apple's public iTunes Search & Customer Reviews RSS feeds—**zero residential proxies, zero logins, zero CAPTCHAs**.
 
 Built for SaaS founders, product managers, indie hackers, ASO teams, and AI agents turning real competitor user complaints into validated product opportunities.
@@ -91,3 +93,10 @@ Export results as **JSON, CSV, Excel, XML, or RSS**, or trigger automated pipeli
 - **How many reviews can Apple RSS return per app?** Apple's public Customer Reviews RSS endpoint exposes up to 10 pages (`500` most recent reviews) per `appId` and `country` storefront.
 - **Does this work without proxies?** Yes—both iTunes Search and Apple RSS/StoreFront endpoints run reliably on standard Apify Cloud compute without residential proxies.
 - **What if I set `maxRating` to 5?** All star ratings (`1–5`) are exported with full pain, feature-request, and competitor tagging.
+
+## More Zero-Proxy B2B Data Actors
+
+- [App Store Reviews & Pain-Point Scraper](https://apify.com/reccen/apify-appstore-painpoint-intel) — 1-3★ iOS complaints, churn signals & competitor switches
+- [ATS Jobs & Hiring Intent API (Greenhouse, Lever & Ashby)](https://apify.com/reccen/apify-ats-jobs-intel) — Open roles, salary bands, tech stack & hiring velocity
+- [Shopify Products, Pricing & Stock Monitor](https://apify.com/reccen/apify-shopify-products-intel) — Live `/products.json` prices, discounts & SKU inventory rates
+- [Y Combinator Startups & B2B Leads Scraper](https://apify.com/reccen/apify-yc-startups-intel) — 6,400+ YC companies (through 2026 batches), lead scoring & email/ATS enrichment
