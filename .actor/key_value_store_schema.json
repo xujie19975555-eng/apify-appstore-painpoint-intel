@@ -1,0 +1,13 @@
+{
+  "actorKeyValueStoreSchemaVersion": 1,
+  "title": "App Store Pain-Point Run Summary",
+  "description": "Key-value store outputs including aggregated per-app churn and pain-category summaries.",
+  "collections": {
+    "summary": {
+      "title": "Pain-Point Summary",
+      "description": "Aggregated per-app churn rate, top pain categories, and competitor mentions in JSON format.",
+      "keyPrefix": "SUMMARY",
+      "contentTypes": ["application/json"]
+    }
+  }
+}
